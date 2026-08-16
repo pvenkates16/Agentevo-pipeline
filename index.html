@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentevo — Authority to Premium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#050b15;
+    --bg-1:#0a1728;
+    --bg-2:#0f2036;
+    --panel:#0d1c30;
+    --gold-1:#c8a565;
+    --gold-2:#ecd08f;
+    --gold-dim:rgba(200,165,101,0.35);
+    --line:rgba(200,165,101,0.16);
+    --ivory:#f2ede1;
+    --muted:#8194a8;
+    --amber:#d68a5c;
+    --ok:#7fae8e;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg-0);}
+  body{
+    font-family:'IBM Plex Sans', sans-serif;
+    color:var(--ivory);
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(200,165,101,0.07), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 110%, rgba(200,165,101,0.05), transparent 60%),
+      var(--bg-0);
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  .display{font-family:'Fraunces', serif;}
+
+  /* ---------- header ---------- */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 28px;border-bottom:1px solid var(--line);
+    flex-shrink:0;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand svg{width:22px;height:22px;}
+  .brand-text{font-family:'IBM Plex Mono',monospace;letter-spacing:0.18em;font-size:12px;color:var(--gold-2);font-weight:600;}
+  .brand-sub{font-family:'IBM Plex Mono',monospace;letter-spacing:0.1em;font-size:10px;color:var(--muted);margin-left:12px;padding-left:12px;border-left:1px solid var(--line);}
+  .stage-count{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:0.05em;}
+  .stage-count b{color:var(--gold-2);font-weight:600;}
+
+  /* ---------- main ---------- */
+  main{flex:1;display:flex;min-height:0;position:relative;}
+  .stagewrap{flex:1;display:flex;flex-direction:column;min-height:0;padding:22px 34px 8px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.16em;color:var(--gold-1);text-transform:uppercase;margin-bottom:6px;opacity:0;animation:fadeUp .5s ease forwards;}
+  .title{font-family:'Fraunces',serif;font-size:clamp(22px,3vw,34px);font-weight:500;margin:0 0 6px;line-height:1.15;opacity:0;animation:fadeUp .5s .05s ease forwards;}
+  .caption{font-size:13.5px;color:var(--muted);max-width:720px;line-height:1.55;margin:0 0 14px;opacity:0;animation:fadeUp .5s .1s ease forwards;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  .viz{
+    flex:1;min-height:0;position:relative;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,var(--panel),var(--bg-1));
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .viz::before, .viz::after{
+    content:'';position:absolute;width:14px;height:14px;border:1px solid var(--gold-dim);
+    pointer-events:none;
+  }
+  .viz::before{top:-1px;left:-1px;border-right:none;border-bottom:none;}
+  .viz::after{bottom:-1px;right:-1px;border-left:none;border-top:none;}
+
+  /* ---------- footer / stepper ---------- */
+  footer{flex-shrink:0;padding:14px 34px 20px;border-top:1px solid var(--line);}
+  .stepper{display:flex;align-items:center;gap:0;position:relative;}
+  .step{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;
+    position:relative;padding:4px 2px 0;
+  }
+  .step .dot{
+    width:9px;height:9px;border-radius:50%;background:var(--bg-2);border:1.5px solid var(--gold-dim);
+    transition:all .35s ease;position:relative;z-index:2;
+  }
+  .step .rail{position:absolute;top:8px;left:-50%;width:100%;height:1px;background:var(--line);z-index:1;}
+  .step:first-child .rail{display:none;}
+  .step.done .rail{background:var(--gold-1);}
+  .step .lbl{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.04em;color:var(--muted);text-align:center;max-width:92px;transition:color .3s ease;}
+  .step.active .dot{background:var(--gold-2);border-color:var(--gold-2);box-shadow:0 0 0 4px rgba(236,208,143,0.15);}
+  .step.active .lbl{color:var(--gold-2);}
+  .step.done .dot{background:var(--gold-1);border-color:var(--gold-1);}
+  .step.done .lbl{color:var(--ivory);}
+  .step:hover .lbl{color:var(--gold-2);}
+
+  .navrow{display:flex;justify-content:space-between;align-items:center;margin-top:16px;}
+  .navbtn{
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:0.08em;
+    background:transparent;border:1px solid var(--line);color:var(--ivory);
+    padding:9px 16px;cursor:pointer;border-radius:1px;display:flex;align-items:center;gap:8px;
+    transition:all .2s ease;
+  }
+  .navbtn:hover{border-color:var(--gold-1);color:var(--gold-2);}
+  .navbtn:disabled{opacity:0.3;cursor:not-allowed;}
+  .navbtn:disabled:hover{border-color:var(--line);color:var(--ivory);}
+  .hint{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--muted);}
+
+  /* ---------- generic viz helpers ---------- */
+  .abs-fill{position:absolute;inset:0;}
+  .center-col{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;}
+  .flex-row{display:flex;height:100%;width:100%;}
+  .grid-overlay{
+    position:absolute;inset:0;pointer-events:none;opacity:0.5;
+    background-image:linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:36px 36px;
+  }
+
+  /* node chip used across stages */
+  .agent-chip{
+    font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--ivory);
+    background:rgba(15,32,54,0.9);border:1px solid var(--gold-dim);border-radius:2px;
+    padding:2px 6px;white-space:nowrap;pointer-events:none;
+  }
+
+  canvas{display:block;}
+
+  /* stage1 source columns */
+  .src-col{flex:1;display:flex;flex-direction:column;align-items:center;padding-top:26px;position:relative;}
+  .src-col + .src-col{border-left:1px solid var(--line);}
+  .src-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.1em;color:var(--gold-1);border:1px solid var(--gold-dim);padding:6px 14px;border-radius:20px;background:rgba(200,165,101,0.06);}
+  .src-sub{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);margin-top:5px;letter-spacing:0.05em;}
+
+  /* stage2 layout */
+  .s2wrap{display:flex;height:100%;width:100%;}
+  .s2-grid-pane{flex:1.1;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);position:relative;}
+  .s2-list-pane{flex:0.9;padding:18px 20px;overflow:hidden;display:flex;flex-direction:column;}
+  .acl-grid{position:relative;}
+  .acl-cell{
+    width:52px;height:52px;border:1px solid var(--line);position:relative;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .acl-row{display:flex;}
+  .axis-label-y{writing-mode:vertical-rl;transform:rotate(180deg);font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--muted);letter-spacing:0.08em;text-align:center;padding-right:8px;}
+  .axis-label-x{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--muted);letter-spacing:0.08em;text-align:center;}
+  .agent-list-item{
+    display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid transparent;border-radius:2px;cursor:pointer;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);transition:all .2s ease;
+  }
+  .agent-list-item .swatch{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .agent-list-item.sel{background:rgba(200,165,101,0.08);border-color:var(--gold-dim);color:var(--ivory);}
+  .capability-panel{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);}
+  .cap-row{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:6px;}
+  .cap-row b{color:var(--ivory);font-weight:500;}
+
+  /* stage3 matrix */
+  .matrix-toggle{
+    position:absolute;top:14px;right:16px;z-index:5;
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:0.06em;
+    background:rgba(15,32,54,0.9);border:1px solid var(--gold-1);color:var(--gold-2);
+    padding:7px 14px;border-radius:1px;cursor:pointer;
+  }
+  .matrix-toggle:hover{background:rgba(200,165,101,0.12);}
+
+  /* stage4 radar */
+  .agent-selector-row{
+    position:absolute;top:12px;left:16px;right:16px;display:flex;gap:6px;flex-wrap:wrap;z-index:5;
+  }
+  .pill{
+    font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted);border:1px solid var(--line);
+    padding:4px 8px;border-radius:20px;cursor:pointer;background:rgba(10,23,40,0.7);
+  }
+  .pill.sel{color:var(--gold-2);border-color:var(--gold-1);background:rgba(200,165,101,0.1);}
+
+  /* stage 6/7 numbers */
+  .big-metric{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(40px,7vw,72px);color:var(--gold-2);letter-spacing:-0.01em;}
+  .metric-label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;}
+  .pulse-ring{border-radius:50%;position:absolute;}
+
+  /* stage8 */
+  .premium-wrap{display:flex;height:100%;width:100%;align-items:center;justify-content:center;gap:48px;flex-wrap:wrap;}
+  .formula{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted);line-height:2.2;}
+  .formula .term{color:var(--gold-2);}
+  .formula .val{color:var(--ivory);}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" fill="none">
+      <path d="M20 6 L32 32 L26 32 L20 18 L14 32 L8 32 Z" fill="none" stroke="#c8a565" stroke-width="2"/>
+      <ellipse cx="20" cy="14" rx="15" ry="5" fill="none" stroke="#ecd08f" stroke-width="1.3" transform="rotate(-18 20 14)"/>
+      <circle cx="30.5" cy="8.5" r="1.6" fill="#ecd08f"/>
+    </svg>
+    <span class="brand-text">AGENTEVO</span>
+    <span class="brand-sub">AUTHORITY → PREMIUM PIPELINE</span>
+  </div>
+  <div class="stage-count">STAGE <b id="stageNumNow">01</b> / 08</div>
+</header>
+
+<main>
+  <div class="stagewrap">
+    <div class="eyebrow" id="eyebrow" key="0"></div>
+    <h1 class="title" id="title" key="0"></h1>
+    <p class="caption" id="caption" key="0"></p>
+    <div class="viz" id="viz"></div>
+  </div>
+</main>
+
+<footer>
+  <div class="stepper" id="stepper"></div>
+  <div class="navrow">
+    <button class="navbtn" id="prevBtn">&larr; PREV</button>
+    <span class="hint" id="hintText">CLICK ANY STAGE, OR USE ARROW KEYS</span>
+    <button class="navbtn" id="nextBtn">NEXT &rarr;</button>
+  </div>
+</footer>
+
+<script>
+/* ================= shared data ================= */
+const AGENTS = [
+  {id:'a1', name:'Incident-Remediation Agent', short:'INCIDENT-REM', src:'Datadog', cluster:'Ops',      acl:4, aal:2},
+  {id:'a2', name:'Deployment-Rollback Agent',   short:'DEPLOY-RB',   src:'Datadog', cluster:'Ops',      acl:3, aal:2},
+  {id:'a3', name:'Capacity-Scaling Agent',      short:'CAPACITY',    src:'Datadog', cluster:'Ops',      acl:2, aal:3},
+  {id:'a4', name:'Change-Request Agent',        short:'CHANGE-REQ',  src:'ServiceNow', cluster:'Ops',   acl:2, aal:4},
+  {id:'a5', name:'Vendor-Onboarding Agent',     short:'VENDOR-ONB',  src:'ServiceNow', cluster:'Finance',acl:1, aal:3},
+  {id:'a6', name:'Invoice-Reconciliation Agent',short:'INVOICE-REC', src:'ServiceNow', cluster:'Finance',acl:2, aal:2},
+  {id:'a7', name:'Access-Provisioning Agent',   short:'ACCESS-PROV', src:'Okta', cluster:'Security',    acl:3, aal:1},
+  {id:'a8', name:'Credential-Rotation Agent',   short:'CRED-ROT',    src:'Okta', cluster:'Security',    acl:2, aal:2},
+  {id:'a9', name:'Session-Anomaly Agent',       short:'SESSION-ANOM',src:'Okta', cluster:'Security',    acl:4, aal:1},
+  {id:'a10',name:'Fraud-Detection Agent',       short:'FRAUD-DET',   src:'Datadog', cluster:'Finance',  acl:5, aal:1},
+  {id:'a11',name:'Data-Pipeline Agent',         short:'DATA-PIPE',   src:'ServiceNow', cluster:'Ops',   acl:3, aal:3},
+  {id:'a12',name:'Compliance-Audit Agent',      short:'COMPL-AUDIT', src:'Okta', cluster:'Security',    acl:2, aal:1},
+];
+const CLUSTER_COLOR = {Ops:'#8fb3c8', Finance:'#d68a5c', Security:'#c8a565'};
+const RISK_DIMS = ['Financial','Operational','Compliance','Security','Reputational'];
+
+function hashStr(s){let h=0;for(let i=0;i<s.length;i++){h=(h<<5)-h+s.charCodeAt(i);h|=0;}return Math.abs(h);}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function seededRand(seedStr){return mulberry32(hashStr(seedStr));}
+
+// deterministic pairwise interaction weight
+function pairWeight(a,b){
+  const r = seededRand(a.id+'-'+b.id)();
+  let base = r*0.55;
+  if(a.cluster===b.cluster) base += 0.35;
+  if(a.src===b.src) base += 0.1;
+  return Math.min(1, base);
+}
+// deterministic risk radar per agent
+function agentRisk(agent){
+  const rnd = seededRand(agent.id+'-risk');
+  return RISK_DIMS.map((d,i)=>{
+    let v = 20 + rnd()*55;
+    if(d==='Security' && agent.cluster==='Security') v += 20;
+    if(d==='Financial' && agent.cluster==='Finance') v += 22;
+    if(d==='Operational' && agent.cluster==='Ops') v += 18;
+    v += agent.acl*3;
+    return Math.max(5, Math.min(98, v));
+  });
+}
+
+/* ================= stage definitions ================= */
+const stages = [
+  {key:'sources', eyebrow:'01 · TELEMETRY & IDENTITY SOURCES', title:'Autonomous agents, surfaced from the systems that already run them',
+    caption:'Datadog exposes runtime telemetry. ServiceNow exposes workflow and change records. Okta exposes identity. Agentevo reads all three, read-only, to discover the autonomous agents already operating inside the enterprise.'},
+  {key:'capability', eyebrow:'02 · CAPABILITY vs. PERMISSION', title:'What each agent can technically do — and what it is actually allowed to do',
+    caption:'Capability (ACL) is a property of the model. Allowed autonomy (AAL) is a property of enterprise governance. Agentevo plots every agent on both axes, and separately tracks what each one is scoped to see.'},
+  {key:'matrix', eyebrow:'03 · THE INTERACTION TENSOR', title:'Every agent can potentially act on every other agent’s output',
+    caption:'A full pairwise interaction matrix across 12 agents is 144 potential relationships. Most are noise. Agentevo reduces the matrix to the interaction graph that actually carries risk — the edges worth watching.'},
+  {key:'individual', eyebrow:'04 · INDIVIDUAL RISK MEASUREMENT', title:'Five independent risk dimensions, measured per agent',
+    caption:'Financial, Operational, Compliance, Security, and Reputational exposure are scored independently for every agent — because a single blended score hides which dimension is actually driving exposure.'},
+  {key:'aggregate', eyebrow:'05 · AGGREGATED RISK MODEL', title:'One posture score, weighted by graph centrality and dimension severity',
+    caption:'Individual scores alone under-count risk that compounds through interaction. Agentevo weights each agent’s five-dimension score by its position in the interaction graph to produce a single enterprise posture score.'},
+  {key:'realtime', eyebrow:'06 · REAL-TIME MEASUREMENT', title:'Sub-second signal, sampled off the execution hot path',
+    caption:'Every bound action emits a telemetry event. Agentevo samples this continuously — read-only, asynchronous — so posture reflects what agents are doing right now, not what a quarterly audit assumed.'},
+  {key:'ensemble', eyebrow:'07 · SLOWER ENSEMBLE RISK', title:'A trailing, smoothed view that filters transient noise',
+    caption:'Real-time signal is noisy by nature. The ensemble view applies a trailing window across the full agent population, surfacing drift in autonomy posture that a single spike would never reveal.'},
+  {key:'premium', eyebrow:'08 · PRICING MECHANISM', title:'From attested posture to an insurable, adjustable premium',
+    caption:'Insurers cannot price what they cannot distinguish. Agentevo’s attested posture score becomes a live input to premium: base rate, adjusted by aggregate risk, adjusted by exposure — continuously, not annually.'},
+];
+
+let current = 0;
+let selectedAgentIdx = 0;
+let activeCleanup = null;
+
+const $ = sel => document.querySelector(sel);
+const vizEl = $('#viz');
+
+function buildStepper(){
+  const wrap = $('#stepper');
+  wrap.innerHTML = '';
+  stages.forEach((s,i)=>{
+    const el = document.createElement('div');
+    el.className = 'step';
+    el.innerHTML = `<div class="rail"></div><div class="dot"></div><div class="lbl">${String(i+1).padStart(2,'0')} — ${s.title.split(',')[0].split('—')[0].slice(0,26)}</div>`;
+    el.addEventListener('click', ()=>goTo(i));
+    wrap.appendChild(el);
+  });
+}
+function updateStepper(){
+  document.querySelectorAll('.step').forEach((el,i)=>{
+    el.classList.toggle('active', i===current);
+    el.classList.toggle('done', i<current);
+  });
+}
+
+function goTo(i){
+  if(i<0||i>=stages.length) return;
+  current = i;
+  render();
+}
+$('#prevBtn').addEventListener('click', ()=>goTo(current-1));
+$('#nextBtn').addEventListener('click', ()=>goTo(current+1));
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight') goTo(current+1);
+  if(e.key==='ArrowLeft') goTo(current-1);
+});
+
+function render(){
+  if(activeCleanup){ try{activeCleanup();}catch(e){} activeCleanup=null; }
+  const s = stages[current];
+  $('#stageNumNow').textContent = String(current+1).padStart(2,'0');
+  $('#prevBtn').disabled = current===0;
+  $('#nextBtn').disabled = current===stages.length-1;
+  $('#hintText').textContent = current===stages.length-1 ? 'END OF PIPELINE — CLICK ANY STAGE TO REVISIT' : 'CLICK ANY STAGE, OR USE ARROW KEYS';
+
+  // retrigger text animations
+  const eb = $('#eyebrow'), ti = $('#title'), ca = $('#caption');
+  [eb,ti,ca].forEach(el=>{ el.style.animation='none'; void el.offsetWidth; el.style.animation=''; });
+  eb.textContent = s.eyebrow;
+  ti.textContent = s.title;
+  ca.textContent = s.caption;
+
+  vizEl.innerHTML = '';
+  updateStepper();
+
+  const builders = [buildSources, buildCapability, buildMatrix, buildIndividualRisk, buildAggregate, buildRealtime, buildEnsemble, buildPremium];
+  activeCleanup = builders[current](vizEl);
+}
+
+/* ================= STAGE 1 : sources ================= */
+function buildSources(root){
+  root.innerHTML = `
+    <div class="grid-overlay"></div>
+    <canvas class="abs-fill" id="s1canvas"></canvas>
+    <div class="flex-row" style="position:relative;">
+      <div class="src-col"><div class="src-label">DATADOG</div><div class="src-sub">runtime telemetry · read-only</div></div>
+      <div class="src-col"><div class="src-label">SERVICENOW</div><div class="src-sub">workflow &amp; change · read-only</div></div>
+      <div class="src-col"><div class="src-label">OKTA</div><div class="src-sub">identity &amp; access · read-only</div></div>
+    </div>
+  `;
+  const canvas = root.querySelector('#s1canvas');
+  const ctx = canvas.getContext('2d');
+  let raf, w,h,dpr;
+  function size(){
+    dpr = window.devicePixelRatio||1;
+    w = root.clientWidth; h = root.clientHeight;
+    canvas.width = w*dpr; canvas.height = h*dpr;
+    canvas.style.width=w+'px'; canvas.style.height=h+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  size();
+  const colXs = [w/6, w/2, w*5/6];
+  const srcMap = {'Datadog':0,'ServiceNow':1,'Okta':2};
+  const targetY = h*0.82;
+  const nodes = AGENTS.map((a,i)=>{
+    const col = srcMap[a.src];
+    return {
+      a, col,
+      startX: colXs[col] + (Math.random()-0.5)*10,
+      startY: 70,
+      x: colXs[col], y: targetY,
+      appear: 400 + i*180,
+    };
+  });
+  const particles = [];
+  let t0 = performance.now();
+  function spawnParticle(node, now){
+    particles.push({node, t:0, dur: 900+Math.random()*400, startAt: now});
+  }
+  nodes.forEach(n=>{ n._spawned=false; });
+
+  function loop(now){
+    const elapsed = now - t0;
+    ctx.clearRect(0,0,w,h);
+    // column guide lines
+    colXs.forEach(cx=>{
+      ctx.strokeStyle = 'rgba(200,165,101,0.08)';
+      ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(cx,60); ctx.lineTo(cx,targetY); ctx.stroke();
+    });
+    nodes.forEach(n=>{
+      if(!n._spawned && elapsed > n.appear){ n._spawned=true; spawnParticle(n, now); }
+    });
+    // draw + animate particles (small dot traveling down column into a node)
+    for(let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      const localT = Math.min(1, (now-p.startAt)/p.dur);
+      const ease = 1-Math.pow(1-localT,3);
+      const x = p.node.startX;
+      const y = p.node.startY + (p.node.y-p.node.startY)*ease;
+      ctx.beginPath();
+      ctx.fillStyle = CLUSTER_COLOR[p.node.a.cluster];
+      ctx.globalAlpha = 0.9;
+      ctx.arc(x,y,3,0,Math.PI*2);
+      ctx.fill();
+      ctx.globalAlpha=1;
+      if(localT>=1){ particles.splice(i,1); }
+    }
+    // nodes (hexagon-ish)
+    nodes.forEach(n=>{
+      if(!n._spawned) return;
+      const age = now - (t0+n.appear);
+      const pop = Math.min(1, age/500);
+      const r = 15*ease_outBack(pop);
+      drawHex(ctx, n.x, n.y, Math.max(r,0), CLUSTER_COLOR[n.a.cluster], pop);
+      if(pop>0.7){
+        ctx.font='9px IBM Plex Mono, monospace';
+        ctx.fillStyle='rgba(242,237,225,'+Math.min(1,(pop-0.7)/0.3)+')';
+        ctx.textAlign='center';
+        ctx.fillText(n.a.short, n.x, n.y+28);
+      }
+      // gentle idle bob
+      n.y = targetY + Math.sin(now/900 + n.startX)*2;
+    });
+    raf = requestAnimationFrame(loop);
+  }
+  function ease_outBack(x){ const c1=1.7, c3=c1+1; return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); }
+  function drawHex(ctx,cx,cy,r,color,alpha){
+    if(r<=0) return;
+    ctx.beginPath();
+    for(let i=0;i<6;i++){
+      const ang = Math.PI/6 + i*Math.PI/3;
+      const px = cx+r*Math.cos(ang), py=cy+r*Math.sin(ang);
+      if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = hexToRgba(color, 0.18*Math.max(0,Math.min(1,alpha)));
+    ctx.fill();
+    ctx.strokeStyle = hexToRgba(color, Math.max(0,Math.min(1,alpha)));
+    ctx.lineWidth=1.4;
+    ctx.stroke();
+  }
+  function hexToRgba(hex,a){
+    const c = hex.replace('#','');
+    const r=parseInt(c.substring(0,2),16), g=parseInt(c.substring(2,4),16), b=parseInt(c.substring(4,6),16);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+  raf = requestAnimationFrame(loop);
+  const onResize = ()=>{ size(); };
+  window.addEventListener('resize', onResize);
+  return ()=>{ cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); };
+}
+
+/* ================= STAGE 2 : capability vs permission ================= */
+function buildCapability(root){
+  root.innerHTML = `
+    <div class="s2wrap">
+      <div class="s2-grid-pane">
+        <div style="display:flex;">
+          <div class="axis-label-y">ACL — AUTONOMOUS CAPABILITY LEVEL &uarr;</div>
+          <div>
+            <div id="aclGrid"></div>
+            <div style="display:flex;margin-top:6px;">
+              ${[1,2,3,4,5].map(i=>`<div class="acl-cell" style="border:none;height:auto;"><div class="axis-label-x">A${i}</div></div>`).join('')}
+            </div>
+            <div style="text-align:center;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--muted);letter-spacing:0.08em;margin-top:2px;">AAL — ALLOWED AUTONOMY LEVEL &rarr;</div>
+          </div>
+        </div>
+      </div>
+      <div class="s2-list-pane">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--gold-1);letter-spacing:0.1em;margin-bottom:10px;">12 DISCOVERED AGENTS</div>
+        <div id="agentList" style="overflow-y:auto;flex:1;"></div>
+        <div class="capability-panel" id="capPanel"></div>
+      </div>
+    </div>
+  `;
+  const grid = root.querySelector('#aclGrid');
+  // build 5x5 grid, row 5 (top) = ACL5 ... row1 = ACL1
+  for(let row=5; row>=1; row--){
+    const rowDiv = document.createElement('div');
+    rowDiv.className='acl-row';
+    for(let col=1; col<=5; col++){
+      const cell = document.createElement('div');
+      cell.className='acl-cell';
+      cell.dataset.acl=row; cell.dataset.aal=col;
+      rowDiv.appendChild(cell);
+    }
+    grid.appendChild(rowDiv);
+  }
+  function cellFor(acl,aal){ return grid.querySelector(`.acl-cell[data-acl="${acl}"][data-aal="${aal}"]`); }
+  // place dots for all agents (dim), highlight selected
+  AGENTS.forEach(a=>{
+    const cell = cellFor(a.acl,a.aal);
+    if(!cell) return;
+    let dot = cell.querySelector('.agdot-'+a.id);
+    const d = document.createElement('div');
+    d.className='agdot-'+a.id;
+    d.style.cssText = `width:7px;height:7px;border-radius:50%;background:${CLUSTER_COLOR[a.cluster]};opacity:0.35;position:absolute;transition:all .3s ease;`;
+    cell.style.position='relative';
+    cell.appendChild(d);
+  });
+
+  const listEl = root.querySelector('#agentList');
+  AGENTS.forEach((a,i)=>{
+    const item = document.createElement('div');
+    item.className='agent-list-item'+(i===selectedAgentIdx?' sel':'');
+    item.innerHTML = `<div class="swatch" style="background:${CLUSTER_COLOR[a.cluster]}"></div><div>${a.short}<div style="font-size:9px;color:var(--muted);">${a.src} · ${a.cluster}</div></div>`;
+    item.addEventListener('click', ()=>{ selectedAgentIdx=i; refresh(); });
+    listEl.appendChild(item);
+  });
+
+  const SEES = {
+    Ops: ['runtime telemetry','incident tickets','deploy manifests'],
+    Finance: ['invoice records','vendor contracts','ledger entries'],
+    Security: ['identity records','session logs','access-approval history'],
+  };
+  const MAY = {
+    1:'observe only',2:'propose, human approves',3:'execute within bound envelope',4:'execute, exception-routed',5:'goal-directed execution'
+  };
+
+  function refresh(){
+    document.querySelectorAll('.agent-list-item').forEach((el,i)=>el.classList.toggle('sel', i===selectedAgentIdx));
+    const a = AGENTS[selectedAgentIdx];
+    document.querySelectorAll('[class^="agdot-"],[class*=" agdot-"]').forEach(d=>{ d.style.opacity=0.3; d.style.transform='scale(1)'; d.style.zIndex=1; });
+    const dot = grid.querySelector('.agdot-'+a.id);
+    if(dot){ dot.style.opacity=1; dot.style.transform='scale(2.1)'; dot.style.zIndex=3; dot.style.boxShadow='0 0 10px '+CLUSTER_COLOR[a.cluster]; }
+    root.querySelector('#capPanel').innerHTML = `
+      <div class="cap-row"><span>CAN SEE</span><b style="text-align:right;max-width:60%;">${SEES[a.cluster].join(', ')}</b></div>
+      <div class="cap-row"><span>MAY DO (A${a.aal})</span><b>${MAY[a.aal]}</b></div>
+      <div class="cap-row"><span>CAPABILITY (C${a.acl})</span><b>${a.name}</b></div>
+    `;
+  }
+  refresh();
+  let auto = setInterval(()=>{ selectedAgentIdx=(selectedAgentIdx+1)%AGENTS.length; refresh(); }, 2600);
+  listEl.addEventListener('mousedown', ()=>{ clearInterval(auto); });
+  return ()=>{ clearInterval(auto); };
+}
+
+/* ================= STAGE 3 : matrix -> graph ================= */
+function buildMatrix(root){
+  root.innerHTML = `
+    <button class="matrix-toggle" id="toggleBtn">SHOW INTERACTION GRAPH →</button>
+    <div class="abs-fill" id="matrixPane" style="display:flex;align-items:center;justify-content:center;"></div>
+    <canvas class="abs-fill" id="graphCanvas" style="display:none;"></canvas>
+  `;
+  const matrixPane = root.querySelector('#matrixPane');
+  const btn = root.querySelector('#toggleBtn');
+  const graphCanvas = root.querySelector('#graphCanvas');
+
+  // build matrix grid
+  const size = 12;
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:grid;grid-template-columns:repeat(12,1fr);gap:2px;padding:10px;';
+  const cellPx = 30;
+  wrap.style.width = (cellPx*12+22)+'px';
+  const weights = {};
+  AGENTS.forEach((a,i)=>{
+    AGENTS.forEach((b,j)=>{
+      const w = i===j ? 0 : pairWeight(a,b);
+      weights[a.id+'|'+b.id]=w;
+      const cell = document.createElement('div');
+      cell.style.cssText = `width:${cellPx}px;height:${cellPx}px;background:${i===j? 'rgba(255,255,255,0.03)': `rgba(200,165,101,${(w*0.85).toFixed(2)})`};border-radius:1px;opacity:0;animation:cellIn .4s ease forwards;animation-delay:${(i*12+j)*3}ms;`;
+      wrap.appendChild(cell);
+    });
+  });
+  const styleTag = document.createElement('style');
+  styleTag.textContent = `@keyframes cellIn{from{opacity:0;transform:scale(.5);}to{opacity:1;transform:scale(1);}}`;
+  document.head.appendChild(styleTag);
+  matrixPane.appendChild(wrap);
+  const capt = document.createElement('div');
+  capt.style.cssText='position:absolute;bottom:14px;left:0;right:0;text-align:center;font-family:\'IBM Plex Mono\',monospace;font-size:10px;color:var(--muted);letter-spacing:0.05em;';
+  capt.textContent = '12 × 12 = 144 POTENTIAL PAIRWISE RELATIONSHIPS';
+  root.appendChild(capt);
+
+  // ---- graph sim setup ----
+  const ctx = graphCanvas.getContext('2d');
+  let W,H,dpr;
+  function sizeCanvas(){
+    dpr = window.devicePixelRatio||1;
+    W = root.clientWidth; H = root.clientHeight;
+    graphCanvas.width=W*dpr; graphCanvas.height=H*dpr;
+    graphCanvas.style.width=W+'px'; graphCanvas.style.height=H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  sizeCanvas();
+  const THRESH = 0.55;
+  const edges = [];
+  AGENTS.forEach((a,i)=>AGENTS.forEach((b,j)=>{ if(j>i){ const w=weights[a.id+'|'+b.id]; if(w>THRESH) edges.push({a,b,w}); } }));
+  const nodes = AGENTS.map((a,i)=>{
+    const ang = (i/AGENTS.length)*Math.PI*2;
+    return {a, x: W/2+Math.cos(ang)*Math.min(W,H)*0.32, y:H/2+Math.sin(ang)*Math.min(W,H)*0.32, vx:0, vy:0};
+  });
+  let raf=null, running=false;
+  function physicsStep(){
+    nodes.forEach(n=>{ n.fx=0; n.fy=0; });
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const n1=nodes[i], n2=nodes[j];
+        let dx=n1.x-n2.x, dy=n1.y-n2.y;
+        let d2 = dx*dx+dy*dy; if(d2<1) d2=1;
+        const d = Math.sqrt(d2);
+        const rep = 2600/d2;
+        n1.fx += dx/d*rep; n1.fy += dy/d*rep;
+        n2.fx -= dx/d*rep; n2.fy -= dy/d*rep;
+      }
+    }
+    edges.forEach(e=>{
+      const n1 = nodes.find(n=>n.a.id===e.a.id), n2 = nodes.find(n=>n.a.id===e.b.id);
+      let dx=n2.x-n1.x, dy=n2.y-n1.y;
+      const d = Math.max(1, Math.sqrt(dx*dx+dy*dy));
+      const targetLen = 90;
+      const f = (d-targetLen)*0.02*e.w;
+      n1.fx += dx/d*f; n1.fy += dy/d*f;
+      n2.fx -= dx/d*f; n2.fy -= dy/d*f;
+    });
+    nodes.forEach(n=>{
+      n.fx += (W/2-n.x)*0.006; n.fy += (H/2-n.y)*0.006;
+      n.vx = (n.vx+n.fx)*0.82; n.vy=(n.vy+n.fy)*0.82;
+      n.x += n.vx; n.y += n.vy;
+      n.x = Math.max(30,Math.min(W-30,n.x)); n.y = Math.max(30,Math.min(H-30,n.y));
+    });
+  }
+  function drawGraph(){
+    ctx.clearRect(0,0,W,H);
+    edges.forEach(e=>{
+      const n1 = nodes.find(n=>n.a.id===e.a.id), n2 = nodes.find(n=>n.a.id===e.b.id);
+      ctx.beginPath(); ctx.moveTo(n1.x,n1.y); ctx.lineTo(n2.x,n2.y);
+      ctx.strokeStyle = `rgba(200,165,101,${0.15+e.w*0.4})`;
+      ctx.lineWidth = 0.6+e.w*2;
+      ctx.stroke();
+    });
+    nodes.forEach(n=>{
+      const c = CLUSTER_COLOR[n.a.cluster];
+      ctx.beginPath(); ctx.arc(n.x,n.y,7,0,Math.PI*2);
+      ctx.fillStyle = c; ctx.globalAlpha=0.85; ctx.fill(); ctx.globalAlpha=1;
+      ctx.strokeStyle='rgba(242,237,225,0.5)'; ctx.lineWidth=1; ctx.stroke();
+      ctx.font='9px IBM Plex Mono, monospace';
+      ctx.fillStyle='rgba(242,237,225,0.85)';
+      ctx.textAlign='center';
+      ctx.fillText(n.a.short, n.x, n.y-12);
+    });
+  }
+  function loop(){ physicsStep(); drawGraph(); if(running) raf = requestAnimationFrame(loop); }
+
+  let showingGraph = false;
+  btn.addEventListener('click', ()=>{
+    showingGraph = !showingGraph;
+    if(showingGraph){
+      matrixPane.style.transition='opacity .5s ease'; matrixPane.style.opacity=0;
+      setTimeout(()=>{ matrixPane.style.display='none'; }, 500);
+      graphCanvas.style.display='block';
+      capt.textContent = edges.length+' EDGES SURVIVE ABOVE THRESHOLD — THE GRAPH THAT ACTUALLY MATTERS';
+      btn.textContent='← SHOW FULL MATRIX';
+      running = true; loop();
+    } else {
+      running = false; cancelAnimationFrame(raf);
+      graphCanvas.style.display='none';
+      matrixPane.style.display='flex'; requestAnimationFrame(()=>{ matrixPane.style.opacity=1; });
+      capt.textContent = '12 × 12 = 144 POTENTIAL PAIRWISE RELATIONSHIPS';
+      btn.textContent='SHOW INTERACTION GRAPH →';
+    }
+  });
+  const onResize = ()=>{ sizeCanvas(); };
+  window.addEventListener('resize', onResize);
+  return ()=>{ running=false; cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); styleTag.remove(); capt.remove(); };
+}
+
+/* ================= STAGE 4 : individual risk radar ================= */
+function buildIndividualRisk(root){
+  root.innerHTML = `
+    <div class="agent-selector-row" id="pillRow"></div>
+    <div class="center-col" style="padding-top:30px;">
+      <svg id="radarSvg" width="360" height="300" viewBox="0 0 360 300"></svg>
+      <div id="radarLegend" style="display:flex;gap:14px;margin-top:6px;flex-wrap:wrap;justify-content:center;"></div>
+    </div>
+  `;
+  const pillRow = root.querySelector('#pillRow');
+  AGENTS.forEach((a,i)=>{
+    const p = document.createElement('div');
+    p.className='pill'+(i===selectedAgentIdx?' sel':'');
+    p.textContent = a.short;
+    p.addEventListener('click', ()=>{ selectedAgentIdx=i; draw(); });
+    pillRow.appendChild(p);
+  });
+  const svg = root.querySelector('#radarSvg');
+  const cx=180, cy=150, R=105;
+  function pt(i,val){
+    const ang = -Math.PI/2 + i*(Math.PI*2/RISK_DIMS.length);
+    const r = R*(val/100);
+    return [cx+r*Math.cos(ang), cy+r*Math.sin(ang)];
+  }
+  function draw(){
+    document.querySelectorAll('#pillRow .pill').forEach((p,i)=>p.classList.toggle('sel', i===selectedAgentIdx));
+    const a = AGENTS[selectedAgentIdx];
+    const vals = agentRisk(a);
+    let svgHtml = '';
+    // rings
+    [0.25,0.5,0.75,1].forEach(f=>{
+      let ptsStr='';
+      for(let i=0;i<RISK_DIMS.length;i++){ const [x,y]=pt(i,100*f); ptsStr+=`${x},${y} `; }
+      svgHtml += `<polygon points="${ptsStr}" fill="none" stroke="rgba(200,165,101,0.15)" stroke-width="1"/>`;
+    });
+    // axes + labels
+    RISK_DIMS.forEach((d,i)=>{
+      const [x,y]=pt(i,100);
+      svgHtml += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(200,165,101,0.15)" stroke-width="1"/>`;
+      const lx = cx+(R+26)*Math.cos(-Math.PI/2+i*(Math.PI*2/5));
+      const ly = cy+(R+22)*Math.sin(-Math.PI/2+i*(Math.PI*2/5));
+      svgHtml += `<text x="${lx}" y="${ly}" fill="#8194a8" font-family="IBM Plex Mono, monospace" font-size="9.5" text-anchor="middle">${d.toUpperCase()}</text>`;
+    });
+    // polygon of values
+    let dataPts = vals.map((v,i)=>pt(i,v));
+    let dstr = dataPts.map(p=>p.join(',')).join(' ');
+    svgHtml += `<polygon points="${dstr}" fill="${CLUSTER_COLOR[a.cluster]}33" stroke="${CLUSTER_COLOR[a.cluster]}" stroke-width="2" style="transition:all .5s ease;"/>`;
+    dataPts.forEach((p,i)=>{
+      svgHtml += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${CLUSTER_COLOR[a.cluster]}"/>`;
+    });
+    svg.innerHTML = svgHtml;
+    root.querySelector('#radarLegend').innerHTML = `
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ivory);">${a.name}</div>
+      <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);">peak dimension: <b style="color:var(--gold-2);">${RISK_DIMS[vals.indexOf(Math.max(...vals))]}</b></div>
+    `;
+  }
+  draw();
+  let auto = setInterval(()=>{ selectedAgentIdx=(selectedAgentIdx+1)%AGENTS.length; draw(); }, 2800);
+  pillRow.addEventListener('mousedown', ()=>clearInterval(auto));
+  return ()=>clearInterval(auto);
+}
+
+/* ================= STAGE 5 : aggregate gauge ================= */
+function buildAggregate(root){
+  const scores = AGENTS.map(a=>{ const r=agentRisk(a); return r.reduce((s,v)=>s+v,0)/r.length; });
+  const dimAvg = RISK_DIMS.map((d,i)=> AGENTS.reduce((s,a)=>s+agentRisk(a)[i],0)/AGENTS.length );
+  const composite = scores.reduce((s,v)=>s+v,0)/scores.length;
+  root.innerHTML = `
+    <div class="flex-row" style="align-items:center;justify-content:space-around;flex-wrap:wrap;padding:10px;">
+      <svg width="280" height="180" viewBox="0 0 280 180" id="gaugeSvg"></svg>
+      <div style="width:280px;">
+        ${RISK_DIMS.map((d,i)=>`
+          <div style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:4px;"><span>${d.toUpperCase()}</span><span style="color:var(--gold-2);">${dimAvg[i].toFixed(0)}</span></div>
+            <div style="height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;">
+              <div style="height:100%;width:0;background:linear-gradient(90deg,var(--gold-1),var(--gold-2));border-radius:3px;transition:width 1s ease;" data-bar="${i}"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  const svg = root.querySelector('#gaugeSvg');
+  const cx=140, cy=150, R=110;
+  function arcPoint(frac){ const ang = Math.PI + frac*Math.PI; return [cx+R*Math.cos(ang), cy+R*Math.sin(ang)]; }
+  const bgPath = describeArc(cx,cy,R,180,360);
+  function describeArc(cx,cy,r,startDeg,endDeg){
+    const s = polar(cx,cy,r,endDeg), e = polar(cx,cy,r,startDeg);
+    const largeArc = endDeg-startDeg<=180?0:1;
+    return `M ${s.x} ${s.y} A ${r} ${r} 0 ${largeArc} 0 ${e.x} ${e.y}`;
+  }
+  function polar(cx,cy,r,deg){ const rad=(deg-180)*Math.PI/180; return {x:cx+r*Math.cos(rad), y:cy+r*Math.sin(rad)}; }
+  const scoreDeg = 180*(composite/100);
+  svg.innerHTML = `
+    <path d="${bgPath}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="14" stroke-linecap="round"/>
+    <path id="gaugeFill" d="${describeArc(cx,cy,R,180,180)}" fill="none" stroke="url(#gg)" stroke-width="14" stroke-linecap="round"/>
+    <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7fae8e"/><stop offset="55%" stop-color="#c8a565"/><stop offset="100%" stop-color="#d68a5c"/></linearGradient></defs>
+    <text x="${cx}" y="${cy-14}" text-anchor="middle" fill="#ecd08f" font-family="IBM Plex Mono, monospace" font-size="34" font-weight="600" id="gaugeNum">0</text>
+    <text x="${cx}" y="${cy+8}" text-anchor="middle" fill="#8194a8" font-family="IBM Plex Mono, monospace" font-size="10" letter-spacing="1">COMPOSITE POSTURE / 100</text>
+  `;
+  // animate
+  let raf;
+  const start = performance.now();
+  function anim(now){
+    const t = Math.min(1, (now-start)/1200);
+    const eased = 1-Math.pow(1-t,3);
+    const deg = 180*eased*(composite/100);
+    root.querySelector('#gaugeFill').setAttribute('d', describeArc(cx,cy,R,180,180+deg));
+    root.querySelector('#gaugeNum').textContent = (composite*eased).toFixed(0);
+    if(t<1) raf = requestAnimationFrame(anim); else {
+      dimAvg.forEach((v,i)=>{ const bar = root.querySelector(`[data-bar="${i}"]`); if(bar) bar.style.width = v+'%'; });
+    }
+  }
+  raf = requestAnimationFrame(anim);
+  return ()=>cancelAnimationFrame(raf);
+}
+
+/* ================= STAGE 6 : realtime ================= */
+function buildRealtime(root){
+  root.innerHTML = `
+    <div class="center-col">
+      <div class="metric-label" style="margin-bottom:6px;">RUNTIME SIGNAL — SUB-SECOND SAMPLING</div>
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;">
+        <div class="pulse-ring" id="ring1" style="width:140px;height:140px;border:1px solid rgba(200,165,101,0.4);"></div>
+        <div class="pulse-ring" id="ring2" style="width:140px;height:140px;border:1px solid rgba(200,165,101,0.4);"></div>
+        <div class="big-metric" id="rtNum" style="position:relative;z-index:2;">50</div>
+      </div>
+      <canvas id="sparkline" width="560" height="90" style="margin-top:22px;"></canvas>
+      <div class="metric-label" style="margin-top:8px;font-size:9.5px;">LAST 40 SAMPLES · AGGREGATE ACROSS 12 AGENTS</div>
+    </div>
+  `;
+  const numEl = root.querySelector('#rtNum');
+  const canvas = root.querySelector('#sparkline');
+  const ctx = canvas.getContext('2d');
+  const data = new Array(40).fill(50);
+  let value = 50;
+  let ivl = setInterval(()=>{
+    value += (Math.random()-0.5)*14;
+    value = Math.max(15, Math.min(90, value));
+    data.push(value); data.shift();
+    numEl.textContent = value.toFixed(0);
+    drawSpark();
+  }, 350);
+  function drawSpark(){
+    const w=canvas.width, h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.beginPath();
+    data.forEach((v,i)=>{
+      const x = i/(data.length-1)*w;
+      const y = h - (v/100)*h;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle='#c8a565'; ctx.lineWidth=1.6; ctx.stroke();
+    ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+    ctx.fillStyle='rgba(200,165,101,0.08)'; ctx.fill();
+  }
+  drawSpark();
+  // css pulse animation injected
+  const style = document.createElement('style');
+  style.textContent = `
+    #ring1, #ring2 { position:absolute; border-radius:50%; animation: pulseFast 1.4s ease-out infinite; }
+    #ring2 { animation-delay: 0.7s; }
+    @keyframes pulseFast { 0%{ transform:scale(0.6); opacity:0.7;} 100%{ transform:scale(1.3); opacity:0; } }
+  `;
+  document.head.appendChild(style);
+  return ()=>{ clearInterval(ivl); style.remove(); };
+}
+
+/* ================= STAGE 7 : ensemble ================= */
+function buildEnsemble(root){
+  root.innerHTML = `
+    <div class="center-col">
+      <div class="metric-label" style="margin-bottom:6px;">ENSEMBLE POSTURE — 30-DAY TRAILING</div>
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;">
+        <div id="breathe" style="width:150px;height:150px;border-radius:50%;background:radial-gradient(circle, rgba(200,165,101,0.18), transparent 70%);position:absolute;"></div>
+        <div class="big-metric" id="ensNum" style="position:relative;z-index:2;">54</div>
+      </div>
+      <canvas id="ensLine" width="560" height="90" style="margin-top:22px;"></canvas>
+      <div class="metric-label" style="margin-top:8px;font-size:9.5px;">SMOOTHED · UPDATES EVERY FEW SECONDS · DRIFT-SENSITIVE</div>
+    </div>
+  `;
+  const numEl = root.querySelector('#ensNum');
+  const canvas = root.querySelector('#ensLine');
+  const ctx = canvas.getContext('2d');
+  const raw = new Array(40).fill(54);
+  const smooth = new Array(40).fill(54);
+  let value = 54;
+  function step(){
+    value += (Math.random()-0.5)*6;
+    value = Math.max(30,Math.min(75,value));
+    raw.push(value); raw.shift();
+    const windowN = 8;
+    const recentAvg = raw.slice(-windowN).reduce((s,v)=>s+v,0)/windowN;
+    smooth.push(recentAvg); smooth.shift();
+    numEl.textContent = recentAvg.toFixed(0);
+    drawLine();
+  }
+  function drawLine(){
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.beginPath();
+    smooth.forEach((v,i)=>{
+      const x=i/(smooth.length-1)*w, y=h-((v-20)/60)*h;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle='#d68a5c'; ctx.lineWidth=2; ctx.stroke();
+    ctx.lineTo(w,h); ctx.lineTo(0,h); ctx.closePath();
+    ctx.fillStyle='rgba(214,138,92,0.08)'; ctx.fill();
+  }
+  drawLine();
+  const ivl = setInterval(step, 2600);
+  const style = document.createElement('style');
+  style.textContent = `#breathe{ animation: breathe 4s ease-in-out infinite; } @keyframes breathe { 0%,100%{ transform:scale(0.9); opacity:0.7;} 50%{ transform:scale(1.15); opacity:1; } }`;
+  document.head.appendChild(style);
+  return ()=>{ clearInterval(ivl); style.remove(); };
+}
+
+/* ================= STAGE 8 : premium ================= */
+function buildPremium(root){
+  root.innerHTML = `
+    <div class="premium-wrap">
+      <div>
+        <div class="metric-label">BASE ANNUAL PREMIUM</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:15px;color:var(--muted);margin-bottom:18px;">$180,000</div>
+        <div class="formula">
+          Premium = <span class="term">Base</span> × <span class="term">f(risk)</span> × <span class="term">exposure</span><br/>
+          f(risk) = 0.6 + <span id="fRisk" class="val">0.00</span><br/>
+          exposure = <span class="val">1.15</span> <span style="color:var(--muted);">(agent count × blast radius)</span>
+        </div>
+      </div>
+      <div style="text-align:center;">
+        <div class="metric-label" style="margin-bottom:8px;">LIVE ADJUSTED PREMIUM</div>
+        <div class="big-metric" id="premNum">$0</div>
+        <div class="metric-label" style="margin-top:10px;font-size:9.5px;" id="riskFeed">posture 54 · live</div>
+      </div>
+    </div>
+  `;
+  const premEl = root.querySelector('#premNum');
+  const fRiskEl = root.querySelector('#fRisk');
+  const feedEl = root.querySelector('#riskFeed');
+  const BASE = 180000, EXPOSURE = 1.15;
+  let riskScore = 54, displayed = 0;
+  let raf;
+  function computePremium(){
+    const fRisk = 0.6 + (riskScore/100)*0.9;
+    fRiskEl.textContent = (fRisk-0.6).toFixed(2);
+    return BASE*fRisk*EXPOSURE;
+  }
+  let target = computePremium();
+  function animate(){
+    displayed += (target-displayed)*0.08;
+    premEl.textContent = '$'+Math.round(displayed).toLocaleString();
+    raf = requestAnimationFrame(animate);
+  }
+  animate();
+  const ivl = setInterval(()=>{
+    riskScore += (Math.random()-0.5)*10;
+    riskScore = Math.max(25, Math.min(85, riskScore));
+    target = computePremium();
+    feedEl.textContent = 'posture '+riskScore.toFixed(0)+' · live';
+  }, 900);
+  return ()=>{ cancelAnimationFrame(raf); clearInterval(ivl); };
+}
+
+/* ================= init ================= */
+buildStepper();
+render();
+</script>
+</body>
+</html>
